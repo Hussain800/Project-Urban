@@ -4,12 +4,12 @@ A geospatial machine learning pipeline that analyzes **7 years of Sentinel-2 sat
 
 Dubai is one of the fastest-developing cities in the world. This project answers the question: **where will Dubai expand next?**
 
-It processes satellite data from 2018 and 2024, trains a Random Forest classifier on spectral and terrain features, and generates a 2027 prediction map — forecasting approximately **2,936 hectares** of new urban development.
+It processes satellite data from 2018 and 2024, trains a Random Forest classifier on spectral and terrain features, and generates a 2027 prediction map — forecasting approximately **2,554 hectares** (2,554.32 ha) of new urban development.
 
 ### Key Results
 - **155,000+ hectares** of Dubai analyzed from Sentinel-2 imagery
-- **50-tree Random Forest** classifier trained on 5 spectral/terrain features
-- **95%+ spatial accuracy** validated against 2024 ground truth
+- **50-tree Random Forest** classifier trained on lagged spectral & terrain features
+- **Held-out evaluation** via stratified 80/20 test split and disjoint spatial validation ROI
 - Interactive **split-panel map** comparing 2024 vs predicted 2027
 
 ## How It Works

@@ -64,10 +64,9 @@ Only physically buildable land is considered by the model.
 
 ### Input Features
 
-- Spectral: NDBI, NDVI, MNDWI  
-- Topographic: elevation  
-- Temporal: year indicator  
-- Contextual: transition behavior (2018 → 2024)  
+- Spectral (2018 baseline): NDBI, NDVI, MNDWI  
+- Topographic: SRTM elevation  
+- Temporal: constant year indicator (`end_lulc` and `transition` excluded from predictor bands)  
 
 ### Output
 
@@ -90,7 +89,7 @@ The model predicts:
 | 2024 | 155,211.01 |
 | 2027 (Predicted) | 157,765.33 |
 
-**New Growth (2024 → 2027): ~2,936 ha**
+**New Growth (2024 → 2027): 2,554.32 ha (~2,554 ha)**
 
 ### Interpretation
 
@@ -98,48 +97,37 @@ The model predicts:
 - Slower projected growth due to physical constraints  
 - Growth concentrated near existing urban regions  
 
-## Urban Expansion Prediction
+## Urban Expansion Area Summary
 
-![Urban Expansion](outputs/maps/predicted_build_final.png)
+![Dubai Built-Up Area and 2027 Forecast](outputs/maps/predicted_build_final.png)
 
-The model highlights areas with high probability of future development while enforcing terrain and environmental constraints.
+The chart summarizes the GEE Sentinel-2 + Random Forest built-area trajectory from 2018 to 2027 under terrain, sand, and water constraints.
 
 ## Deep Learning Consistency Check (CNN)
 
 ### Purpose
 
-The CNN does **not validate the Random Forest model directly**.
+The CNN (`CNN_Urban_Expansion_Model.py`) does **not validate the Random Forest model directly**.
 
 Instead, it checks:
 > whether RGB satellite imagery aligns consistently with the generated built/not-built labels
 
-### Dataset
+### Dataset & Splitting
 
-- 2024 satellite image sliced into 64×64 tiles  
+- 2024 satellite GeoTIFF (`--tif`) sliced into 64×64 RGB tiles  
 - Tiles labeled based on built mask (>10% threshold)  
-- Resized to 224×224  
+- Spatial-block train/validation split (`StratifiedGroupKFold` over 4×4 tile blocks) to avoid adjacent-tile leakage  
+- Separate `UrbanTileDataset` instances keep `train_transform` (resized + augmented) and `val_transform` (deterministic) isolated  
 
-### Model
+### Model & Metrics
 
-- ResNet-18 (ImageNet pretrained)  
-- Fully fine-tuned  
-- Data augmentation applied  
+- ResNet-18 (`torchvision.models.resnet18`, ImageNet pretrained)  
+- 2-class classification head, batch size 16, 5 epochs  
+- Evaluates Accuracy, Precision, Recall, F1, IoU (Jaccard), and PR-AUC alongside the confusion matrix  
 
-### Training
+### Note on Pre-Fix Results
 
-- 80/20 split  
-- Batch size: 16  
-- Epochs: 5  
-
-### Results
-
-- Validation Accuracy: **~95.5%**  
-- Strong separation between built and non-built areas  
-
-### Insight
-
-- Satellite RGB data strongly encodes urban structure  
-- GEE-generated labels are spatially consistent  
+An earlier Colab prototype run (`outputs/CNN_model/CNN_Graph.png`) logged ~95.5% validation accuracy, but used a naive random tile split and a shared-dataset `transform` mutation that overwrote training augmentations. Because the source GeoTIFF (`Dubai_Full_Map_2024_revised.tif`) is not stored in this repository, post-fix ResNet-18 metrics have not been re-measured on the full Dubai raster.  
 
 ## Visualization & Dashboard
 
@@ -182,6 +170,13 @@ https://hussainsabuwala04.users.earthengine.app/view/project-urban
 - Add multi-temporal modeling  
 - Improve hotspot detection  
 
+## Testing
+
+```bash
+pip install -r requirements.txt
+python -m pytest tests/ -q
+```
+
 ## Conclusion
 
 This project demonstrates a full geospatial AI pipeline combining:
@@ -194,75 +189,3 @@ This project demonstrates a full geospatial AI pipeline combining:
 to analyze and predict urban expansion in Dubai.
 
 The framework is scalable and can be extended to other cities and planning applications.
-
-```markdown
-## Pipeline
-
-The project follows a two-stage workflow:
-
-### 1. Geospatial processing and urban growth prediction
-- Load Sentinel-2 imagery for 2018 and 2024 in Google Earth Engine  
-- Apply cloud masking and generate yearly median composites  
-- Compute NDBI, NDVI, and MNDWI  
-- Apply terrain and landscape constraints using slope, sand, and water masks  
-- Classify built vs non-built land  
-- Generate a transition map from 2018 to 2024  
-- Train a Random Forest model on historical change patterns  
-- Predict built-up expansion for 2027  
-- Compute area statistics and visualize predicted growth  
-
-### 2. Deep learning consistency check
-- Export the 2024 RGB image together with the built mask  
-- Slice the exported GeoTIFF into 64×64 RGB tiles in Colab  
-- Label each tile as built or not built based on the mask  
-- Train a ResNet-18 classifier on the generated tiles  
-- Evaluate visual consistency using validation accuracy and confusion matrix  
-
-##Visualization
-
-```text
-Sentinel-2 imagery (2018, 2024) + SRTM elevation
-                  │
-                  ▼
-        Preprocessing in Google Earth Engine
-   - cloud masking
-   - yearly median composites
-   - spectral index generation
-                  │
-                  ▼
-          Feature extraction and masking
-   - NDBI
-   - NDVI
-   - MNDWI
-   - slope filtering
-   - sand filtering
-   - water masking
-                  │
-                  ▼
-      Built vs non-built classification (2018, 2024)
-                  │
-                  ▼
-        Transition map generation (2018 → 2024)
-                  │
-                  ▼
-      Random Forest training on historical transitions
-                  │
-                  ▼
-            Urban growth prediction for 2027
-                  │
-                  ├──────────────► Area statistics and growth estimates
-                  │
-                  ├──────────────► Dual-map visualization / dashboard
-                  │
-                  ▼
-        Export 2024 RGB + built mask as GeoTIFF
-                  │
-                  ▼
-      Tile generation in Colab (64×64 RGB image chips)
-                  │
-                  ▼
-      CNN consistency check using ResNet-18
-   - tile labeling from built mask
-   - train/validation split
-   - augmentation + fine-tuning
-   - confusion matrix + validation accuracy

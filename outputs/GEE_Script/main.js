@@ -8,7 +8,7 @@
 //   Sentinel-2 satellite imagery and predict urban expansion in
 //   Dubai by 2027. It trains a 50-tree Random Forest classifier
 //   on spectral indices and terrain features, then forecasts
-//   ~2,936 hectares of new development.
+//   ~2,554 hectares of new development.
 //
 // HOW TO RUN:
 //   This project is designed for the Google Earth Engine Code Editor.
