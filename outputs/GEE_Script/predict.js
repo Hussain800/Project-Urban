@@ -9,12 +9,11 @@
 
 var variablesFuture = ee.Image([
   built2024.rename('start_lulc'),
-  changeMap,
   srtm.rename('elevation'),
   collection2024.select('NDBI').rename('start_ndbi'),
   collection2024.select('NDVI').rename('start_ndvi'),
   collection2024.select('MNDWI').rename('start_mndwi'),
-  ee.Image(FUTURE_YEAR).multiply(built2018.neq(built2024)).rename('year')
+  ee.Image.constant(FUTURE_YEAR).rename('year')
 ]);
 
 // ---- 2. Generate raw prediction ----

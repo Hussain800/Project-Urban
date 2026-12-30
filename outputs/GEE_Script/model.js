@@ -16,10 +16,11 @@ var variables = ee.Image([
   collection2018.select('NDBI').rename('start_ndbi'),
   collection2018.select('NDVI').rename('start_ndvi'),
   collection2018.select('MNDWI').rename('start_mndwi'),
-  ee.Image(YEAR_2024).multiply(built2018.neq(built2024)).rename('year')
+  ee.Image.constant(YEAR_2024).rename('year')
 ]);
 
-// Predictor bands (excluding start_lulc to prevent data leakage)
+// Predictor bands (only lagged 2018 spectral + static terrain + constant year;
+// excludes start_lulc, end_lulc, and transition to prevent target leakage)
 var propNames = ['elevation', 'year', 'start_ndbi', 'start_ndvi', 'start_mndwi'];
 var predictName = 'end_lulc';
 
@@ -71,12 +72,12 @@ var predicted2024Clean = predicted2024
     .and(mndwi_val.lt(WATER_THRESHOLD))
     .toByte();
 
-// Pixel-level agreement between prediction and actual 2024 classification
+// Pixel-level agreement on disjoint held-out validation_roi (outside training_roi)
 var match = predicted2024Clean.eq(built2024).rename('match');
 
 var spatialAccuracy = match.reduceRegion({
   reducer: ee.Reducer.mean(),
-  geometry: training_roi,
+  geometry: validation_roi,
   scale: 150,
   maxPixels: 1e13,
   tileScale: 16,

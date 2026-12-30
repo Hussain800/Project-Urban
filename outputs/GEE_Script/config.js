@@ -20,6 +20,9 @@ var roi = ee.Geometry.Rectangle([54.5, 24.6, 55.9, 25.6]);
 // Smaller sampling ROI for training data extraction
 var training_roi = ee.Geometry.Rectangle([55.1, 25.0, 55.4, 25.2]);
 
+// Disjoint held-out ROI for spatial validation
+var validation_roi = roi.difference(training_roi, 1);
+
 // SRTM Digital Elevation Model (for slope/elevation constraints)
 var srtm = ee.Image("USGS/SRTMGL1_003");
 
