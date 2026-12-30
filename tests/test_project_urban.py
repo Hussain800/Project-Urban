@@ -107,6 +107,27 @@ def test_spatial_block_split_prevents_block_leakage():
     assert train_blocks.isdisjoint(val_blocks), "Spatial blocks leaked across train/val"
 
 
+def test_spatial_block_split_two_block_single_class_fallback():
+    rows = []
+    # 2 blocks (2x2 tiles each), single class -> exercises the unique_blocks >= 2 fallback
+    for r in range(2):
+        for c in range(4):
+            rows.append(
+                {
+                    "filename": f"tile_r{r}_c{c}.png",
+                    "label": 1,
+                    "row_idx": r,
+                    "col_idx": c,
+                }
+            )
+    tiles_df = pd.DataFrame(rows)
+    train_df, val_df = cnn.spatial_block_split(tiles_df, val_fraction=0.5, block_size=2, seed=42)
+
+    assert len(train_df) == 4
+    assert len(val_df) == 4
+    assert set(train_df["block_id"]).isdisjoint(set(val_df["block_id"]))
+
+
 def test_compute_classification_metrics_values():
     y_true = [1, 1, 0, 0, 1, 0]
     y_pred = [1, 0, 0, 1, 1, 0]

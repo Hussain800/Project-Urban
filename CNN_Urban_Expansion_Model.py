@@ -275,7 +275,7 @@ def spatial_block_split(
 
     if unique_blocks >= 2:
         rng = np.random.default_rng(seed)
-        blocks = df["block_id"].unique().copy()
+        blocks = np.array(df["block_id"].unique(), dtype=object).copy()
         rng.shuffle(blocks)
         n_val_blocks = max(1, int(round(len(blocks) * val_fraction)))
         val_blocks = set(blocks[:n_val_blocks])
